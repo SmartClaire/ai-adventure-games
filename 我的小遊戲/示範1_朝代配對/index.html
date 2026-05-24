@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>朝代配對</title>
+  <style>
+    :root {
+      --ink: #170f0d;
+      --paper: #f4e5bf;
+      --paper-deep: #dbc080;
+      --gold: #d9aa45;
+      --gold-bright: #ffe19a;
+      --red: #b6402e;
+      --red-bright: #e85c45;
+      --green: #3d8f5a;
+      --green-dark: #173924;
+      --panel: #251514;
+      --panel-2: #321a18;
+      --text: #fff2d0;
+      --muted: #d2b77a;
+      --shadow: rgba(0, 0, 0, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Noto Serif TC", serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(185, 60, 42, 0.22), transparent 28rem),
+        radial-gradient(circle at 82% 8%, rgba(217, 170, 69, 0.16), transparent 24rem),
+        linear-gradient(135deg, #0e0a09 0%, #23110f 47%, #120b0a 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 225, 154, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 225, 154, 0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent 86%);
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 34px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 2px 22px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--gold-bright);
+      font-size: clamp(2rem, 4vw, 4.1rem);
+      font-weight: 900;
+      letter-spacing: 0;
+      text-shadow: 0 3px 0 #5f251d, 0 16px 34px var(--shadow);
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .counter {
+      min-width: 132px;
+      padding: 9px 14px 10px;
+      color: var(--gold-bright);
+      border: 1px solid var(--gold);
+      background: rgba(23, 15, 13, 0.72);
+      box-shadow: inset 0 0 0 1px rgba(255, 225, 154, 0.1);
+      text-align: center;
+      font-weight: 700;
+      border-radius: 8px;
+    }
+
+    button {
+      border: 1px solid var(--gold);
+      background: linear-gradient(180deg, #d8ad53, #9c632a);
+      color: #1b0d08;
+      font-family: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      border-radius: 8px;
+      box-shadow: 0 6px 16px var(--shadow), inset 0 1px rgba(255, 255, 255, 0.38);
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    .reset {
+      min-height: 42px;
+      padding: 8px 16px;
+      font-size: 1rem;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .dynasty-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .dynasty-card,
+    .event-bank {
+      border: 2px solid var(--gold);
+      background:
+        linear-gradient(180deg, rgba(255, 225, 154, 0.08), rgba(255, 225, 154, 0)),
+        rgba(32, 18, 16, 0.92);
+      box-shadow: 0 14px 30px var(--shadow), inset 0 0 0 1px rgba(255, 225, 154, 0.08);
+      border-radius: 8px;
+    }
+
+    .dynasty-card {
+      min-height: 210px;
+      background:
+        linear-gradient(180deg, rgba(255, 247, 220, 0.98), rgba(226, 196, 124, 0.95)),
+        var(--paper);
+      color: #21110b;
+      overflow: hidden;
+    }
+
+    .dynasty-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 72px;
+      border-bottom: 2px solid var(--gold);
+      background: linear-gradient(90deg, #8f2c22, #be503a, #8f2c22);
+      color: var(--gold-bright);
+      font-size: 2.7rem;
+      font-weight: 900;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .drop-zone {
+      min-height: 136px;
+      padding: 12px;
+      display: flex;
+      align-content: flex-start;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .drop-zone.drag-over {
+      background: rgba(217, 170, 69, 0.28);
+      box-shadow: inset 0 0 0 3px rgba(142, 56, 31, 0.25);
+    }
+
+    .event-bank {
+      position: sticky;
+      top: 18px;
+      max-height: calc(100vh - 36px);
+      display: flex;
+      flex-direction: column;
+      min-height: 620px;
+      overflow: hidden;
+    }
+
+    .bank-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(217, 170, 69, 0.55);
+      background: rgba(102, 34, 27, 0.52);
+    }
+
+    .bank-title {
+      color: var(--gold-bright);
+      font-size: 1.32rem;
+      font-weight: 900;
+    }
+
+    .remaining {
+      color: var(--muted);
+      white-space: nowrap;
+      font-size: 0.95rem;
+    }
+
+    .event-list {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      align-content: start;
+      gap: 10px;
+      padding: 14px;
+      overflow: auto;
+    }
+
+    .event-card {
+      user-select: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 48px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid var(--red);
+      background:
+        linear-gradient(180deg, rgba(255, 225, 154, 0.08), transparent),
+        #1c1110;
+      color: #fff3d3;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.25);
+      border-radius: 8px;
+      cursor: grab;
+      transition:
+        transform 0.15s ease,
+        border-color 0.15s ease,
+        background 0.15s ease,
+        box-shadow 0.15s ease;
+    }
+
+    .event-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--red-bright);
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    .event-card.dragging {
+      opacity: 0.55;
+      cursor: grabbing;
+    }
+
+    .event-card.correct {
+      width: auto;
+      min-height: 36px;
+      padding: 7px 9px;
+      border-color: #62c783;
+      background: linear-gradient(180deg, #28643d, var(--green-dark));
+      color: #edfff1;
+      cursor: default;
+      font-size: 0.9rem;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .event-card.correct:hover {
+      transform: none;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .event-card.wrong {
+      animation: wrongFlash 0.3s ease;
+    }
+
+    .icon {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      min-width: 28px;
+      height: 28px;
+      font-size: 1.2rem;
+      line-height: 1;
+    }
+
+    .event-card.correct .icon {
+      width: 22px;
+      min-width: 22px;
+      height: 22px;
+      font-size: 1rem;
+    }
+
+    .event-text {
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .victory {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      place-items: center;
+      padding: 22px;
+      background: rgba(11, 7, 6, 0.82);
+    }
+
+    .victory.show {
+      display: grid;
+      animation: goldWash 0.9s ease both;
+    }
+
+    .victory-panel {
+      width: min(460px, 100%);
+      padding: 34px 28px;
+      text-align: center;
+      border: 2px solid var(--gold-bright);
+      border-radius: 8px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 225, 154, 0.26), transparent 58%),
+        linear-gradient(180deg, #3c1b14, #170f0d);
+      box-shadow: 0 0 42px rgba(255, 206, 89, 0.45), 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    .victory h2 {
+      margin: 0 0 10px;
+      color: var(--gold-bright);
+      font-size: clamp(2rem, 7vw, 3.4rem);
+      font-weight: 900;
+    }
+
+    .victory p {
+      margin: 0 0 22px;
+      color: #ffe8b0;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .victory button {
+      min-height: 48px;
+      padding: 10px 22px;
+      font-size: 1.1rem;
+    }
+
+    @keyframes wrongFlash {
+      0%, 100% {
+        transform: translateX(0);
+        background: #1c1110;
+      }
+      22% {
+        transform: translateX(-7px);
+        background: #7d1d18;
+        border-color: #ff6b59;
+      }
+      50% {
+        transform: translateX(7px);
+        background: #b52d22;
+        border-color: #ffb0a5;
+      }
+      76% {
+        transform: translateX(-4px);
+        background: #7d1d18;
+      }
+    }
+
+    @keyframes goldWash {
+      0% {
+        box-shadow: inset 0 0 0 rgba(255, 218, 126, 0);
+      }
+      35% {
+        box-shadow: inset 0 0 220px rgba(255, 218, 126, 0.62);
+      }
+      100% {
+        box-shadow: inset 0 0 80px rgba(255, 218, 126, 0.22);
+      }
+    }
+
+    @media (max-width: 880px) {
+      .app {
+        width: min(100% - 22px, 720px);
+        padding-top: 20px;
+      }
+
+      header {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .status {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .board {
+        grid-template-columns: 1fr;
+      }
+
+      .dynasty-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dynasty-card {
+        min-height: 172px;
+      }
+
+      .drop-zone {
+        min-height: 98px;
+      }
+
+      .event-bank {
+        position: static;
+        min-height: 0;
+        max-height: none;
+      }
+
+      .event-list {
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(218px, 76vw);
+        grid-template-columns: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 16px;
+        scroll-snap-type: x proximity;
+      }
+
+      .event-card {
+        scroll-snap-align: start;
+        min-height: 62px;
+      }
+    }
+
+    @media (max-width: 460px) {
+      h1 {
+        font-size: 2.25rem;
+      }
+
+      .counter,
+      .reset {
+        flex: 1;
+      }
+
+      .dynasty-title {
+        min-height: 62px;
+        font-size: 2.35rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div style="margin-bottom: 15px;"><a href="../大冒險地圖/index.html" style="color: #d9aa45; text-decoration: none; border: 1px solid #d9aa45; padding: 6px 12px; border-radius: 6px; font-weight: bold; background: rgba(0,0,0,0.5);">← 回到大地圖</a></div>
+    <header>
+      <h1>朝代配對</h1>
+      <div class="status">
+        <div class="counter">嘗試：<span id="attempts">0</span></div>
+        <button class="reset" id="resetBtn" type="button">再玩一次</button>
+      </div>
+    </header>
+
+    <section class="board" aria-label="朝代事件配對遊戲">
+      <div class="dynasty-grid" id="dynastyGrid" aria-label="朝代掉落區"></div>
+
+      <aside class="event-bank" aria-label="事件卡區">
+        <div class="bank-head">
+          <div class="bank-title">事件卡</div>
+          <div class="remaining">剩餘 <span id="remaining">0</span> 張</div>
+        </div>
+        <div class="event-list" id="eventList"></div>
+      </aside>
+    </section>
+  </main>
+
+  <div class="victory" id="victory" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="victory-panel">
+      <h2 id="victoryTitle">過關！</h2>
+      <p>總嘗試次數：<span id="finalAttempts">0</span></p>
+      <button id="playAgainBtn" type="button">再玩一次</button>
+    </div>
+  </div>
+
+  <script>
+    const dynasties = [
+      { id: 1, name: "秦" },
+      { id: 2, name: "漢" },
+      { id: 3, name: "唐" },
+      { id: 4, name: "宋" },
+      { id: 5, name: "明" },
+      { id: 6, name: "清" }
+    ];
+
+    const events = [
+      { id: "e1", dynasty_id: 1, text: "統一六國", icon: "⚔️" },
+      { id: "e2", dynasty_id: 1, text: "修築萬里長城", icon: "🧱" },
+      { id: "e3", dynasty_id: 1, text: "焚書坑儒", icon: "🔥" },
+      { id: "e4", dynasty_id: 2, text: "張騫通西域", icon: "🐪" },
+      { id: "e5", dynasty_id: 2, text: "文景之治", icon: "📜" },
+      { id: "e6", dynasty_id: 2, text: "罷黜百家獨尊儒術", icon: "📖" },
+      { id: "e7", dynasty_id: 3, text: "貞觀之治", icon: "👑" },
+      { id: "e8", dynasty_id: 3, text: "安史之亂", icon: "💥" },
+      { id: "e9", dynasty_id: 3, text: "玄奘西行取經", icon: "🧘" },
+      { id: "e10", dynasty_id: 4, text: "王安石變法", icon: "📜" },
+      { id: "e11", dynasty_id: 4, text: "岳飛抗金", icon: "🗡️" },
+      { id: "e12", dynasty_id: 5, text: "鄭和下西洋", icon: "⛵" },
+      { id: "e13", dynasty_id: 5, text: "永樂大典編成", icon: "📚" },
+      { id: "e14", dynasty_id: 6, text: "鴉片戰爭", icon: "💣" },
+      { id: "e15", dynasty_id: 6, text: "康熙盛世", icon: "🌅" },
+      { id: "e16", dynasty_id: 6, text: "辛亥革命終結", icon: "🏛️" }
+    ];
+
+    const dynastyGrid = document.querySelector("#dynastyGrid");
+    const eventList = document.querySelector("#eventList");
+    const attemptsText = document.querySelector("#attempts");
+    const remainingText = document.querySelector("#remaining");
+    const victory = document.querySelector("#victory");
+    const finalAttempts = document.querySelector("#finalAttempts");
+    const resetBtn = document.querySelector("#resetBtn");
+    const playAgainBtn = document.querySelector("#playAgainBtn");
+
+    let attempts = 0;
+    let matched = 0;
+    let draggedCard = null;
+
+    function shuffle(items) {
+      const output = [...items];
+      for (let i = output.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [output[i], output[j]] = [output[j], output[i]];
+      }
+      return output;
+    }
+
+    function makeEventCard(event) {
+      const card = document.createElement("div");
+      card.className = "event-card";
+      card.id = event.id;
+      card.draggable = true;
+      card.dataset.dynastyId = String(event.dynasty_id);
+      card.innerHTML = `
+        <span class="icon" aria-hidden="true">${event.icon}</span>
+        <span class="event-text">${event.text}</span>
+      `;
+
+      card.addEventListener("dragstart", (eventObject) => {
+        if (card.classList.contains("correct")) {
+          eventObject.preventDefault();
+          return;
+        }
+        draggedCard = card;
+        eventObject.dataTransfer.effectAllowed = "move";
+        eventObject.dataTransfer.setData("text/plain", card.id);
+        requestAnimationFrame(() => card.classList.add("dragging"));
+      });
+
+      card.addEventListener("dragend", () => {
+        card.classList.remove("dragging");
+        draggedCard = null;
+      });
+
+      return card;
+    }
+
+    function makeDynastyCard(dynasty) {
+      const card = document.createElement("section");
+      card.className = "dynasty-card";
+      card.innerHTML = `
+        <div class="dynasty-title">${dynasty.name}</div>
+        <div class="drop-zone" data-dynasty-id="${dynasty.id}" aria-label="${dynasty.name}朝事件放置區"></div>
+      `;
+
+      const dropZone = card.querySelector(".drop-zone");
+
+      dropZone.addEventListener("dragover", (event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        dropZone.classList.add("drag-over");
+      });
+
+      dropZone.addEventListener("dragleave", () => {
+        dropZone.classList.remove("drag-over");
+      });
+
+      dropZone.addEventListener("drop", (event) => {
+        event.preventDefault();
+        dropZone.classList.remove("drag-over");
+
+        const cardId = event.dataTransfer.getData("text/plain");
+        const activeCard = draggedCard || document.getElementById(cardId);
+        if (!activeCard || activeCard.classList.contains("correct")) return;
+
+        attempts += 1;
+        updateStats();
+
+        if (activeCard.dataset.dynastyId === dropZone.dataset.dynastyId) {
+          activeCard.classList.add("correct");
+          activeCard.draggable = false;
+          dropZone.appendChild(activeCard);
+          matched += 1;
+          updateStats();
+          checkVictory();
+        } else {
+          activeCard.classList.remove("wrong");
+          void activeCard.offsetWidth;
+          activeCard.classList.add("wrong");
+          setTimeout(() => activeCard.classList.remove("wrong"), 300);
+        }
+      });
+
+      return card;
+    }
+
+    function updateStats() {
+      attemptsText.textContent = String(attempts);
+      remainingText.textContent = String(events.length - matched);
+    }
+
+    function checkVictory() {
+      if (matched !== events.length) return;
+      localStorage.setItem('cert_dynasty', 'true');
+      finalAttempts.textContent = String(attempts);
+      setTimeout(() => victory.classList.add("show"), 260);
+    }
+
+    function startGame() {
+      attempts = 0;
+      matched = 0;
+      draggedCard = null;
+      dynastyGrid.innerHTML = "";
+      eventList.innerHTML = "";
+      victory.classList.remove("show");
+
+      dynasties.forEach((dynasty) => {
+        dynastyGrid.appendChild(makeDynastyCard(dynasty));
+      });
+
+      shuffle(events).forEach((event) => {
+        eventList.appendChild(makeEventCard(event));
+      });
+
+      updateStats();
+    }
+
+    resetBtn.addEventListener("click", startGame);
+    playAgainBtn.addEventListener("click", startGame);
+
+    startGame();
+  </script>
+</body>
+</html>

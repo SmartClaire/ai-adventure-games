@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>打怪 RPG 進階版</title>
+  <style>
+    :root {
+      --bg: #12131f;
+      --bg-deep: #090a12;
+      --panel: #1d2033;
+      --panel-bright: #2d3150;
+      --ink: #fff7de;
+      --muted: #b7bad7;
+      --gold: #ffd15c;
+      --gold-deep: #b26b20;
+      --green: #52df74;
+      --yellow: #f4c84a;
+      --red: #ff4d5f;
+      --blue: #5bc7ff;
+      --purple: #b982ff;
+      --wood: #7a4727;
+      --wood-dark: #3d2118;
+      --shadow: rgba(0, 0, 0, 0.42);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.035) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 2px, transparent 2px),
+        radial-gradient(circle at 20% 15%, rgba(91, 199, 255, 0.2), transparent 24rem),
+        radial-gradient(circle at 82% 10%, rgba(255, 209, 92, 0.16), transparent 22rem),
+        linear-gradient(135deg, var(--bg-deep), var(--bg) 48%, #191328);
+      background-size: 32px 32px, 32px 32px, auto, auto, auto;
+      overflow-x: hidden;
+    }
+
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 8px;
+      color: #141018;
+      background: linear-gradient(180deg, #ffe58a, #e79b32);
+      font: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 0 #8a4b18, 0 12px 22px var(--shadow);
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #8a4b18, 0 8px 16px var(--shadow);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      filter: grayscale(0.6) brightness(0.62);
+      opacity: 0.78;
+    }
+
+    .app {
+      width: min(1120px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 18px 0 28px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 58px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--gold);
+      font-size: clamp(1.7rem, 4vw, 3.45rem);
+      line-height: 1.05;
+      letter-spacing: 0;
+      text-shadow: 0 4px 0 #722f1b, 0 14px 24px var(--shadow);
+    }
+
+    .coin-box {
+      min-width: 124px;
+      padding: 10px 16px;
+      color: var(--gold);
+      border: 2px solid rgba(255, 209, 92, 0.65);
+      border-radius: 8px;
+      background: rgba(19, 17, 22, 0.82);
+      font-size: 1.35rem;
+      font-weight: 1000;
+      text-align: center;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06), 0 10px 24px var(--shadow);
+    }
+
+    .coin-box.bump {
+      animation: coinBump 0.32s ease;
+    }
+
+    .stage-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stage-dot {
+      min-height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(29, 32, 51, 0.72);
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    .stage-dot.active {
+      color: #151019;
+      background: linear-gradient(180deg, #9df1ff, #5bc7ff);
+      box-shadow: 0 0 0 2px rgba(91, 199, 255, 0.24), 0 0 22px rgba(91, 199, 255, 0.34);
+    }
+
+    .arena {
+      position: relative;
+      min-height: 650px;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.05), transparent 34%),
+        linear-gradient(180deg, rgba(27, 34, 61, 0.94), rgba(12, 13, 24, 0.96));
+      box-shadow: 0 18px 46px var(--shadow), inset 0 0 0 2px rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .arena::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34%;
+      background:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+        linear-gradient(45deg, rgba(255, 255, 255, 0.05) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.05) 75%),
+        linear-gradient(180deg, #293344, #171a27);
+      background-position: 0 0, 16px 16px, 0 0;
+      background-size: 32px 32px, 32px 32px, auto;
+      border-top: 3px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .screen {
+      position: relative;
+      z-index: 1;
+      min-height: 650px;
+      padding: 18px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .loading-screen,
+    .end-screen {
+      display: grid;
+      place-items: center;
+      text-align: center;
+    }
+
+    .loader-card,
+    .end-card {
+      width: min(560px, 100%);
+      padding: 28px;
+      border: 2px solid rgba(255, 209, 92, 0.78);
+      border-radius: 8px;
+      background: rgba(16, 16, 29, 0.9);
+      box-shadow: 0 18px 40px var(--shadow), inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+    }
+
+    .loader {
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 18px;
+      border: 8px solid rgba(255, 255, 255, 0.18);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    .battle-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr 260px;
+      gap: 16px;
+      align-items: end;
+      min-height: 270px;
+      margin-top: 86px;
+    }
+
+    .fighter {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+      text-align: center;
+    }
+
+    .sprite {
+      width: min(190px, 38vw);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent),
+        rgba(9, 10, 18, 0.42);
+      font-size: clamp(4.5rem, 11vw, 7.5rem);
+      text-shadow: 0 10px 0 rgba(0, 0, 0, 0.24);
+      box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.14), 0 16px 28px var(--shadow);
+    }
+
+    .monster .sprite {
+      animation: monsterIdle 1.7s ease-in-out infinite;
+    }
+
+    .name {
+      color: #fff;
+      font-size: 1.3rem;
+      font-weight: 1000;
+    }
+
+    .hp-wrap {
+      width: 100%;
+      max-width: 230px;
+    }
+
+    .hp-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .hp-bar {
+      height: 22px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.48);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .hp-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #27bd4e, var(--green));
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .hp-fill.low {
+      background: linear-gradient(90deg, #e13246, var(--red));
+      animation: dangerPulse 0.48s infinite alternate;
+    }
+
+    .hp-fill.mid {
+      background: linear-gradient(90deg, #d9a51b, var(--yellow));
+    }
+
+    .versus {
+      align-self: center;
+      color: var(--gold);
+      font-size: clamp(2rem, 6vw, 5rem);
+      font-weight: 1000;
+      text-align: center;
+      text-shadow: 0 6px 0 #6b2a18, 0 15px 28px var(--shadow);
+    }
+
+    .question-panel {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      width: min(700px, calc(100% - 36px));
+      transform: translateX(-50%);
+      padding: 16px 18px;
+      border: 2px solid rgba(91, 199, 255, 0.56);
+      border-radius: 8px;
+      background: rgba(10, 15, 29, 0.92);
+      text-align: center;
+      box-shadow: 0 14px 28px var(--shadow), inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+    }
+
+    .question-panel::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -14px;
+      width: 24px;
+      height: 24px;
+      transform: translateX(-50%) rotate(45deg);
+      border-right: 2px solid rgba(91, 199, 255, 0.56);
+      border-bottom: 2px solid rgba(91, 199, 255, 0.56);
+      background: rgba(10, 15, 29, 0.92);
+    }
+
+    .question-kicker {
+      color: var(--blue);
+      font-size: 0.92rem;
+      font-weight: 900;
+    }
+
+    .question {
+      position: relative;
+      z-index: 1;
+      margin-top: 5px;
+      color: #fff;
+      font-size: clamp(1.05rem, 2.5vw, 1.42rem);
+      line-height: 1.45;
+      font-weight: 900;
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 22px auto 0;
+      width: min(790px, 100%);
+    }
+
+    .answer-btn {
+      min-height: 62px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      color: #f7fbff;
+      background: linear-gradient(180deg, #384165, #202641);
+      box-shadow: 0 7px 0 #111629, 0 12px 22px var(--shadow);
+      text-align: left;
+    }
+
+    .answer-btn:active:not(:disabled) {
+      box-shadow: 0 3px 0 #111629, 0 8px 16px var(--shadow);
+    }
+
+    .answer-tag {
+      flex: 0 0 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: #17121a;
+      background: var(--blue);
+      font-weight: 1000;
+    }
+
+    .answer-text {
+      min-width: 0;
+      line-height: 1.28;
+      overflow-wrap: anywhere;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    .secondary {
+      color: #eff7ff;
+      background: linear-gradient(180deg, #4f6b86, #2b415c);
+      box-shadow: 0 7px 0 #152435, 0 12px 22px var(--shadow);
+    }
+
+    .secondary:active:not(:disabled) {
+      box-shadow: 0 3px 0 #152435, 0 8px 16px var(--shadow);
+    }
+
+    .inventory-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .pill {
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+
+    .feedback {
+      min-height: 32px;
+      margin-top: 14px;
+      color: var(--gold);
+      font-size: 1.2rem;
+      font-weight: 1000;
+      text-align: center;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: rgba(4, 5, 10, 0.72);
+      backdrop-filter: blur(3px);
+    }
+
+    .modal {
+      width: min(620px, 100%);
+      border: 2px solid rgba(255, 209, 92, 0.76);
+      border-radius: 8px;
+      background: #171827;
+      box-shadow: 0 22px 44px var(--shadow);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 15px 18px;
+      color: #151019;
+      background: linear-gradient(180deg, #ffe58a, #d9952d);
+      font-size: 1.45rem;
+      font-weight: 1000;
+    }
+
+    .modal-body {
+      padding: 18px;
+    }
+
+    .bag-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .bag-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .shop-screen {
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 28px),
+        linear-gradient(180deg, rgba(122, 71, 39, 0.92), rgba(61, 33, 24, 0.94));
+    }
+
+    .shop-layout {
+      display: grid;
+      gap: 16px;
+      align-content: start;
+      min-height: 614px;
+    }
+
+    .shop-title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px;
+      border: 2px solid rgba(255, 224, 153, 0.45);
+      border-radius: 8px;
+      background: rgba(39, 22, 16, 0.68);
+    }
+
+    .shop-title h2,
+    .end-card h2 {
+      margin: 0;
+      color: var(--gold);
+      font-size: clamp(1.65rem, 4vw, 3rem);
+      letter-spacing: 0;
+      text-shadow: 0 4px 0 #6b2a18;
+    }
+
+    .shop-note {
+      margin: 6px 0 0;
+      color: #ffe6ba;
+      font-weight: 800;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .shop-card {
+      min-height: 270px;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      gap: 10px;
+      padding: 16px;
+      border: 2px solid rgba(255, 224, 153, 0.54);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent),
+        rgba(60, 31, 20, 0.82);
+      box-shadow: 0 12px 24px var(--shadow), inset 0 0 0 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .item-icon {
+      font-size: 3.2rem;
+    }
+
+    .item-name {
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 1000;
+    }
+
+    .item-desc {
+      color: #ffe6ba;
+      line-height: 1.45;
+      font-weight: 700;
+    }
+
+    .shop-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 16px;
+      border: 2px solid rgba(255, 224, 153, 0.4);
+      border-radius: 8px;
+      background: rgba(39, 22, 16, 0.7);
+    }
+
+    .big-message {
+      position: absolute;
+      z-index: 6;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      color: #fff;
+      font-size: clamp(2.4rem, 9vw, 7rem);
+      font-weight: 1000;
+      text-shadow: 0 7px 0 #8a1220, 0 0 28px rgba(255, 77, 95, 0.8);
+      opacity: 0;
+      transform: scale(0.72);
+    }
+
+    .big-message.show {
+      animation: criticalPop 0.78s ease;
+    }
+
+    .flash-good {
+      animation: flashGood 0.2s ease;
+    }
+
+    .shake-bad {
+      animation: shakeBad 0.3s ease;
+    }
+
+    .critical-flash {
+      animation: criticalFlash 0.42s ease;
+    }
+
+    .game-over-screen {
+      background: linear-gradient(180deg, #8f1423, #31070d);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .stat {
+      padding: 14px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .stat b {
+      display: block;
+      color: var(--gold);
+      font-size: 1.55rem;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes coinBump {
+      50% { transform: translateY(-6px) scale(1.12); }
+    }
+
+    @keyframes monsterIdle {
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes dangerPulse {
+      from { filter: brightness(1); }
+      to { filter: brightness(1.55); }
+    }
+
+    @keyframes flashGood {
+      0%, 100% { box-shadow: 0 18px 46px var(--shadow), inset 0 0 0 2px rgba(255, 255, 255, 0.04); }
+      50% { box-shadow: 0 18px 46px var(--shadow), inset 0 0 0 999px rgba(82, 223, 116, 0.22); }
+    }
+
+    @keyframes shakeBad {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-9px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(5px); }
+    }
+
+    @keyframes criticalFlash {
+      50% { box-shadow: 0 18px 46px var(--shadow), inset 0 0 0 999px rgba(255, 77, 95, 0.22), 0 0 44px rgba(255, 77, 95, 0.65); }
+    }
+
+    @keyframes criticalPop {
+      0% { opacity: 0; transform: scale(0.56); }
+      24% { opacity: 1; transform: scale(1.08); }
+      82% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.16); }
+    }
+
+    @media (max-width: 820px) {
+      .topbar,
+      .shop-title,
+      .shop-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .stage-strip {
+        grid-template-columns: repeat(5, minmax(44px, 1fr));
+      }
+
+      .battle-grid {
+        grid-template-columns: 1fr 70px 1fr;
+        gap: 8px;
+        margin-top: 132px;
+      }
+
+      .sprite {
+        width: min(145px, 37vw);
+      }
+
+      .name {
+        font-size: 1.06rem;
+      }
+
+      .versus {
+        font-size: 2rem;
+      }
+
+      .answer-grid,
+      .shop-grid,
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .screen {
+        padding: 12px;
+      }
+
+      .question-panel {
+        top: 12px;
+        width: calc(100% - 24px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div style="margin-bottom: 15px;"><a href="../大冒險地圖/index.html" style="color: #5bc7ff; text-decoration: none; border: 1px solid #5bc7ff; padding: 6px 12px; border-radius: 6px; font-weight: bold; background: rgba(0,0,0,0.5);">← 回到大地圖</a></div>
+    <div class="topbar">
+      <h1>打怪 RPG 進階版</h1>
+      <div id="coinBox" class="coin-box" aria-live="polite">💰 0</div>
+    </div>
+
+    <div id="stageStrip" class="stage-strip" aria-label="關卡進度"></div>
+
+    <section id="arena" class="arena">
+      <div id="loadingScreen" class="screen loading-screen">
+        <div class="loader-card">
+          <div class="loader" aria-hidden="true"></div>
+          <h2>讀取題庫中</h2>
+          <p id="loadText">正在召喚 Google Sheets 題目...</p>
+        </div>
+      </div>
+
+      <div id="battleScreen" class="screen hidden">
+        <div class="question-panel">
+          <div id="questionKicker" class="question-kicker">第 1 關</div>
+          <div id="questionText" class="question"></div>
+        </div>
+
+        <div class="battle-grid">
+          <div class="fighter player">
+            <div class="sprite">🧙</div>
+            <div class="name">我方巫師</div>
+            <div class="hp-wrap">
+              <div class="hp-label"><span>HP</span><span id="playerHpText">100 / 100</span></div>
+              <div class="hp-bar"><div id="playerHpFill" class="hp-fill"></div></div>
+            </div>
+          </div>
+
+          <div class="versus">VS</div>
+
+          <div class="fighter monster">
+            <div id="monsterSprite" class="sprite">🐺</div>
+            <div id="monsterName" class="name">野狼</div>
+            <div class="hp-wrap">
+              <div class="hp-label"><span>HP</span><span id="monsterHpText">100 / 100</span></div>
+              <div class="hp-bar"><div id="monsterHpFill" class="hp-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="answerGrid" class="answer-grid"></div>
+
+        <div class="action-row">
+          <button id="bagButton" type="button" class="secondary">🎒 背包</button>
+          <button id="restartButton" type="button" class="secondary">重新開始</button>
+        </div>
+
+        <div class="inventory-strip">
+          <span id="potionCount" class="pill">🧪 0</span>
+          <span id="crystalCount" class="pill">💎 0</span>
+          <span id="charmCount" class="pill">🛡 0</span>
+        </div>
+        <div id="feedback" class="feedback" aria-live="polite"></div>
+      </div>
+
+      <div id="shopScreen" class="screen shop-screen hidden">
+        <div class="shop-layout">
+          <div class="shop-title">
+            <div>
+              <h2>道具商店</h2>
+              <p id="shopNote" class="shop-note">怪物掉落金幣，準備下一關。</p>
+            </div>
+            <div id="shopCoinBox" class="coin-box">💰 0</div>
+          </div>
+
+          <div class="shop-grid">
+            <article class="shop-card">
+              <div class="item-icon">🧪</div>
+              <div class="item-name">紅藥水</div>
+              <div class="item-desc">補 50 HP，戰鬥中也能從背包使用。</div>
+              <button type="button" data-buy="potion">購買 30 金幣</button>
+            </article>
+            <article class="shop-card">
+              <div class="item-icon">💎</div>
+              <div class="item-name">攻擊水晶</div>
+              <div class="item-desc">下一題答對暴擊，怪物受到 50 傷害。</div>
+              <button type="button" data-buy="crystal">購買 40 金幣</button>
+            </article>
+            <article class="shop-card">
+              <div class="item-icon">🛡</div>
+              <div class="item-name">救命符</div>
+              <div class="item-desc">HP 歸零時自動復活，回到 1 HP。</div>
+              <button type="button" data-buy="charm">購買 80 金幣</button>
+            </article>
+          </div>
+
+          <div class="shop-actions">
+            <div class="inventory-strip">
+              <span id="shopPotionCount" class="pill">🧪 0</span>
+              <span id="shopCrystalCount" class="pill">💎 0</span>
+              <span id="shopCharmCount" class="pill">🛡 0</span>
+            </div>
+            <button id="nextStageButton" type="button">前往下一關</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="endScreen" class="screen end-screen hidden">
+        <div class="end-card">
+          <h2 id="endTitle">通關成功！</h2>
+          <p id="endMessage">巫師完成了所有挑戰。</p>
+          <div class="stats">
+            <div class="stat">答對題數 <b id="finalCorrect">0</b></div>
+            <div class="stat">剩餘金幣 <b id="finalCoins">0</b></div>
+            <div class="stat">用了藥水 <b id="finalPotions">0</b></div>
+          </div>
+          <button id="playAgainButton" type="button">重新開始</button>
+        </div>
+      </div>
+
+      <div id="bagOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+        <div class="modal">
+          <div id="bagTitle" class="modal-head">🎒 背包</div>
+          <div class="modal-body">
+            <div class="bag-grid">
+              <div class="bag-item">
+                <div>
+                  <strong>🧪 紅藥水</strong>
+                  <div>補 50 HP，目前 <span id="bagPotionCount">0</span> 瓶</div>
+                </div>
+                <button id="usePotionButton" type="button">使用</button>
+              </div>
+              <div class="bag-item">
+                <div><strong>💎 攻擊水晶</strong><div>下一題答對暴擊，目前 <span id="bagCrystalCount">0</span> 顆</div></div>
+              </div>
+              <div class="bag-item">
+                <div><strong>🛡 救命符</strong><div>自動復活，目前 <span id="bagCharmCount">0</span> 張</div></div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button id="closeBagButton" type="button" class="secondary">關閉</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bigMessage" class="big-message">CRITICAL!</div>
+    </section>
+  </main>
+
+  <script>
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ866-L31zLpTsy7pmdm2w8AKFI0ABDWcGaTQXA8H7XQC3sjrI5YRekbnjWPEfe_bmw9Gf2vGIhwxX3/pub?output=csv";
+
+    const fallbackQuestions = [
+      { question: "臺灣史前文化中，最常和精美玉器一起被提到的是哪一個文化？", correct: "卑南文化", wrong: ["圓山文化", "長濱文化", "十三行文化"] },
+      { question: "秦始皇統一六國後，主要推行哪一種制度來管理地方？", correct: "郡縣制", wrong: ["封建制", "均田制", "科舉制"] },
+      { question: "唐太宗在位時期政治清明，史稱什麼？", correct: "貞觀之治", wrong: ["文景之治", "開元盛世", "康乾盛世"] },
+      { question: "鄭成功打敗哪一個歐洲勢力，收復臺灣？", correct: "荷蘭人", wrong: ["西班牙人", "葡萄牙人", "英國人"] },
+      { question: "清末簽訂《馬關條約》後，臺灣割讓給哪一國？", correct: "日本", wrong: ["俄國", "法國", "美國"] }
+    ];
+
+    const monsters = [
+      { icon: "🐺", name: "野狼" },
+      { icon: "🦂", name: "毒蠍" },
+      { icon: "👹", name: "惡鬼" },
+      { icon: "🐲", name: "巨龍" },
+      { icon: "👑", name: "魔王" }
+    ];
+
+    const prices = {
+      potion: 30,
+      crystal: 40,
+      charm: 80
+    };
+
+    const state = {
+      questions: [],
+      stage: 0,
+      playerHp: 100,
+      monsterHp: 100,
+      coins: 0,
+      correctCount: 0,
+      usedPotions: 0,
+      hasDiedAtOneThisStage: false,
+      busy: false,
+      currentQuestion: null,
+      inventory: {
+        potion: 0,
+        crystal: 0,
+        charm: 0
+      }
+    };
+
+    const els = {
+      arena: document.getElementById("arena"),
+      loadingScreen: document.getElementById("loadingScreen"),
+      battleScreen: document.getElementById("battleScreen"),
+      shopScreen: document.getElementById("shopScreen"),
+      endScreen: document.getElementById("endScreen"),
+      coinBox: document.getElementById("coinBox"),
+      shopCoinBox: document.getElementById("shopCoinBox"),
+      stageStrip: document.getElementById("stageStrip"),
+      questionKicker: document.getElementById("questionKicker"),
+      questionText: document.getElementById("questionText"),
+      answerGrid: document.getElementById("answerGrid"),
+      playerHpText: document.getElementById("playerHpText"),
+      playerHpFill: document.getElementById("playerHpFill"),
+      monsterHpText: document.getElementById("monsterHpText"),
+      monsterHpFill: document.getElementById("monsterHpFill"),
+      monsterSprite: document.getElementById("monsterSprite"),
+      monsterName: document.getElementById("monsterName"),
+      feedback: document.getElementById("feedback"),
+      potionCount: document.getElementById("potionCount"),
+      crystalCount: document.getElementById("crystalCount"),
+      charmCount: document.getElementById("charmCount"),
+      shopPotionCount: document.getElementById("shopPotionCount"),
+      shopCrystalCount: document.getElementById("shopCrystalCount"),
+      shopCharmCount: document.getElementById("shopCharmCount"),
+      shopNote: document.getElementById("shopNote"),
+      nextStageButton: document.getElementById("nextStageButton"),
+      bagOverlay: document.getElementById("bagOverlay"),
+      bagPotionCount: document.getElementById("bagPotionCount"),
+      bagCrystalCount: document.getElementById("bagCrystalCount"),
+      bagCharmCount: document.getElementById("bagCharmCount"),
+      usePotionButton: document.getElementById("usePotionButton"),
+      bigMessage: document.getElementById("bigMessage"),
+      endTitle: document.getElementById("endTitle"),
+      endMessage: document.getElementById("endMessage"),
+      finalCorrect: document.getElementById("finalCorrect"),
+      finalCoins: document.getElementById("finalCoins"),
+      finalPotions: document.getElementById("finalPotions"),
+      loadText: document.getElementById("loadText")
+    };
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let quoted = false;
+
+      for (let i = 0; i < text.length; i += 1) {
+        const char = text[i];
+        const next = text[i + 1];
+
+        if (char === '"' && quoted && next === '"') {
+          cell += '"';
+          i += 1;
+        } else if (char === '"') {
+          quoted = !quoted;
+        } else if (char === "," && !quoted) {
+          row.push(cell);
+          cell = "";
+        } else if ((char === "\n" || char === "\r") && !quoted) {
+          if (char === "\r" && next === "\n") i += 1;
+          row.push(cell);
+          if (row.some((value) => value.trim() !== "")) rows.push(row);
+          row = [];
+          cell = "";
+        } else {
+          cell += char;
+        }
+      }
+
+      row.push(cell);
+      if (row.some((value) => value.trim() !== "")) rows.push(row);
+      return rows;
+    }
+
+    function normalizeQuestion(row) {
+      const [question, correct, ...wrongs] = row.map((value) => value.trim());
+      const cleanWrongs = wrongs.filter((value) => value && value !== "空");
+      if (!question || !correct || cleanWrongs.length === 0) return null;
+      return { question, correct, wrong: cleanWrongs };
+    }
+
+    async function loadQuestions() {
+      try {
+        const response = await fetch(CSV_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error("CSV response failed");
+        const rows = parseCsv(await response.text()).slice(1);
+        const loaded = rows.map(normalizeQuestion).filter(Boolean);
+        if (loaded.length === 0) throw new Error("CSV contained no valid questions");
+        state.questions = loaded;
+        els.loadText.textContent = `已讀取 ${loaded.length} 題，準備開戰！`;
+      } catch (error) {
+        state.questions = fallbackQuestions;
+        els.loadText.textContent = "題庫暫時抓不到，已啟用內建範例題。";
+      }
+
+      setTimeout(startGame, 650);
+    }
+
+    function shuffle(items) {
+      const copy = [...items];
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function randomInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function showScreen(screen) {
+      [els.loadingScreen, els.battleScreen, els.shopScreen, els.endScreen].forEach((el) => el.classList.add("hidden"));
+      screen.classList.remove("hidden");
+    }
+
+    function bumpCoins() {
+      els.coinBox.classList.remove("bump");
+      void els.coinBox.offsetWidth;
+      els.coinBox.classList.add("bump");
+    }
+
+    function setCoins(nextCoins) {
+      if (nextCoins !== state.coins) bumpCoins();
+      state.coins = nextCoins;
+      els.coinBox.textContent = `💰 ${state.coins}`;
+      els.shopCoinBox.textContent = `💰 ${state.coins}`;
+    }
+
+    function updateHpBar(fill, current, max) {
+      const percent = Math.max(0, Math.min(100, (current / max) * 100));
+      fill.style.width = `${percent}%`;
+      fill.classList.toggle("mid", percent < 50 && percent >= 20);
+      fill.classList.toggle("low", percent < 20);
+    }
+
+    function updateStageStrip() {
+      els.stageStrip.innerHTML = monsters.map((monster, index) => {
+        const active = index === state.stage ? " active" : "";
+        return `<div class="stage-dot${active}">${index + 1} ${monster.icon}</div>`;
+      }).join("");
+    }
+
+    function updateInventory() {
+      els.potionCount.textContent = `🧪 ${state.inventory.potion}`;
+      els.crystalCount.textContent = `💎 ${state.inventory.crystal}`;
+      els.charmCount.textContent = `🛡 ${state.inventory.charm}`;
+      els.shopPotionCount.textContent = `🧪 ${state.inventory.potion}`;
+      els.shopCrystalCount.textContent = `💎 ${state.inventory.crystal}`;
+      els.shopCharmCount.textContent = `🛡 ${state.inventory.charm}`;
+      els.bagPotionCount.textContent = state.inventory.potion;
+      els.bagCrystalCount.textContent = state.inventory.crystal;
+      els.bagCharmCount.textContent = state.inventory.charm;
+      els.usePotionButton.disabled = state.inventory.potion <= 0 || state.playerHp >= 100 || state.busy;
+      document.querySelectorAll("[data-buy]").forEach((button) => {
+        const item = button.dataset.buy;
+        button.disabled = state.coins < prices[item];
+      });
+    }
+
+    function updateBattleUi() {
+      const monster = monsters[state.stage];
+      els.playerHpText.textContent = `${state.playerHp} / 100`;
+      els.monsterHpText.textContent = `${state.monsterHp} / 100`;
+      els.monsterSprite.textContent = monster.icon;
+      els.monsterName.textContent = monster.name;
+      els.questionKicker.textContent = `第 ${state.stage + 1} 關 ${monster.icon} ${monster.name}`;
+      updateHpBar(els.playerHpFill, state.playerHp, 100);
+      updateHpBar(els.monsterHpFill, state.monsterHp, 100);
+      updateStageStrip();
+      updateInventory();
+    }
+
+    function drawQuestion() {
+      const base = state.questions[Math.floor(Math.random() * state.questions.length)];
+      const options = shuffle([
+        { text: base.correct, correct: true },
+        ...base.wrong.map((text) => ({ text, correct: false }))
+      ]).slice(0, 4);
+
+      state.currentQuestion = { ...base, options };
+      els.questionText.textContent = base.question;
+      els.answerGrid.innerHTML = options.map((option, index) => `
+        <button type="button" class="answer-btn" data-index="${index}">
+          <span class="answer-tag">${String.fromCharCode(65 + index)}</span>
+          <span class="answer-text">${escapeHtml(option.text)}</span>
+        </button>
+      `).join("");
+      els.answerGrid.querySelectorAll("button").forEach((button) => {
+        button.addEventListener("click", () => answerQuestion(Number(button.dataset.index)));
+      });
+      state.busy = false;
+      updateInventory();
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function startGame() {
+      state.stage = 0;
+      state.playerHp = 100;
+      state.monsterHp = 100;
+      state.coins = 0;
+      state.correctCount = 0;
+      state.usedPotions = 0;
+      state.hasDiedAtOneThisStage = false;
+      state.busy = false;
+      state.inventory = { potion: 0, crystal: 0, charm: 0 };
+      setCoins(0);
+      startStage(0);
+    }
+
+    function startStage(stageIndex) {
+      state.stage = stageIndex;
+      state.monsterHp = 100;
+      state.hasDiedAtOneThisStage = false;
+      els.feedback.textContent = "";
+      showScreen(els.battleScreen);
+      updateBattleUi();
+      drawQuestion();
+    }
+
+    async function answerQuestion(index) {
+      if (state.busy) return;
+      state.busy = true;
+      updateInventory();
+      els.answerGrid.querySelectorAll("button").forEach((button) => button.disabled = true);
+
+      const selected = state.currentQuestion.options[index];
+      if (selected.correct) {
+        await handleCorrectAnswer();
+      } else {
+        await handleWrongAnswer();
+      }
+    }
+
+    async function handleCorrectAnswer() {
+      const isCritical = state.inventory.crystal > 0;
+      const damage = isCritical ? 50 : 25;
+
+      state.correctCount += 1;
+      if (isCritical) state.inventory.crystal -= 1;
+      state.monsterHp = Math.max(0, state.monsterHp - damage);
+      setCoins(state.coins + 5);
+      els.feedback.textContent = isCritical ? "答對！攻擊水晶發動，造成 50 傷害！" : "答對！怪物受到 25 傷害，獲得 5 金幣。";
+
+      animateArena(isCritical ? "critical-flash" : "flash-good");
+      if (isCritical) showCritical();
+      updateBattleUi();
+
+      await wait(isCritical ? 900 : 520);
+
+      if (state.monsterHp <= 0) {
+        defeatMonster();
+      } else {
+        drawQuestion();
+      }
+    }
+
+    async function handleWrongAnswer() {
+      state.playerHp = Math.max(0, state.playerHp - 25);
+      els.feedback.textContent = `答錯了！正確答案是「${state.currentQuestion.correct}」。`;
+      animateArena("shake-bad");
+      updateBattleUi();
+      await wait(2000);
+
+      if (state.playerHp <= 0) {
+        handleDeath();
+      } else {
+        drawQuestion();
+      }
+    }
+
+    function animateArena(className) {
+      els.arena.classList.remove(className);
+      void els.arena.offsetWidth;
+      els.arena.classList.add(className);
+      setTimeout(() => els.arena.classList.remove(className), 550);
+    }
+
+    function showCritical() {
+      els.bigMessage.classList.remove("show");
+      void els.bigMessage.offsetWidth;
+      els.bigMessage.classList.add("show");
+    }
+
+    function defeatMonster() {
+      const reward = randomInt(20, 50);
+      setCoins(state.coins + reward);
+      updateBattleUi();
+
+      if (state.stage >= monsters.length - 1) {
+        els.feedback.textContent = `擊敗魔王！額外獲得 ${reward} 金幣。`;
+        setTimeout(showVictory, 900);
+      } else {
+        showShop(reward);
+      }
+    }
+
+    function showShop(reward) {
+      state.busy = false;
+      els.shopNote.textContent = `擊敗 ${monsters[state.stage].name}，額外獲得 ${reward} 金幣。`;
+      showScreen(els.shopScreen);
+      updateInventory();
+    }
+
+    function handleDeath() {
+      if (state.inventory.charm > 0) {
+        state.inventory.charm -= 1;
+        state.playerHp = 1;
+        els.feedback.textContent = "救命符自動發動！HP 回到 1。";
+        updateBattleUi();
+        setTimeout(drawQuestion, 900);
+        return;
+      }
+
+      if (!state.hasDiedAtOneThisStage) {
+        state.hasDiedAtOneThisStage = true;
+        state.playerHp = 1;
+        state.monsterHp = 100;
+        els.feedback.textContent = "沒有救命符，重來本關，HP 設為 1。";
+        updateBattleUi();
+        setTimeout(drawQuestion, 1100);
+        return;
+      }
+
+      showGameOver();
+    }
+
+    function buyItem(item) {
+      if (state.coins < prices[item]) return;
+      setCoins(state.coins - prices[item]);
+      state.inventory[item] += 1;
+      updateInventory();
+    }
+
+    function usePotion() {
+      if (state.inventory.potion <= 0 || state.playerHp >= 100 || state.busy) return;
+      state.inventory.potion -= 1;
+      state.usedPotions += 1;
+      state.playerHp = Math.min(100, state.playerHp + 50);
+      els.feedback.textContent = "使用紅藥水，HP 回復 50。";
+      updateBattleUi();
+    }
+
+    function showVictory() {
+      els.endScreen.classList.remove("game-over-screen");
+      els.endTitle.textContent = "通關成功！";
+      els.endMessage.textContent = "巫師打倒了所有怪物，完成挑戰。";
+      localStorage.setItem("cert_warrior", "true");
+      fillFinalStats();
+      showScreen(els.endScreen);
+    }
+
+    function showGameOver() {
+      els.endScreen.classList.add("game-over-screen");
+      els.endTitle.textContent = "Game Over";
+      els.endMessage.textContent = "HP 1 又倒下，這一輪挑戰結束。";
+      fillFinalStats();
+      showScreen(els.endScreen);
+    }
+
+    function fillFinalStats() {
+      els.finalCorrect.textContent = state.correctCount;
+      els.finalCoins.textContent = state.coins;
+      els.finalPotions.textContent = state.usedPotions;
+    }
+
+    function wait(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
+    document.getElementById("bagButton").addEventListener("click", () => {
+      updateInventory();
+      els.bagOverlay.classList.remove("hidden");
+    });
+
+    document.getElementById("closeBagButton").addEventListener("click", () => {
+      els.bagOverlay.classList.add("hidden");
+    });
+
+    els.bagOverlay.addEventListener("click", (event) => {
+      if (event.target === els.bagOverlay) els.bagOverlay.classList.add("hidden");
+    });
+
+    els.usePotionButton.addEventListener("click", () => {
+      usePotion();
+      updateInventory();
+    });
+
+    document.getElementById("restartButton").addEventListener("click", startGame);
+    document.getElementById("playAgainButton").addEventListener("click", startGame);
+
+    document.querySelectorAll("[data-buy]").forEach((button) => {
+      button.addEventListener("click", () => buyItem(button.dataset.buy));
+    });
+
+    els.nextStageButton.addEventListener("click", () => {
+      if (state.stage + 1 >= monsters.length) {
+        showVictory();
+      } else {
+        startStage(state.stage + 1);
+      }
+    });
+
+    loadQuestions();
+  </script>
+</body>
+</html>
